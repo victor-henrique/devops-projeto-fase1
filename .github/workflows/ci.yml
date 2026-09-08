@@ -1,4 +1,4 @@
-name: Continuous Integration (CI) Pipeline
+name: CI/CD Pipeline - Continuous Integration & Continuous Delivery
 
 on:
   push:
@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    name: Run Unit Tests
+    name: 1. CI - Run Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -31,7 +31,7 @@ jobs:
           pytest tests/
 
   build:
-    name: Build Docker Image
+    name: 2. CI - Build & Containerize
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -40,4 +40,23 @@ jobs:
 
       - name: Build Docker Image
         run: |
-          docker build -t devops-fase1:latest -f app/Dockerfile app/
+          docker build -t devops-fase2-app:latest -f app/Dockerfile app/
+
+  deploy:
+    name: 3. CD - Automated Deployment & Healthcheck
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Deploy with Docker Compose
+        run: |
+          docker compose up -d --build
+
+      - name: Verify Application Health
+        run: |
+          sleep 5
+          curl --fail http://localhost:5000/ || exit 1
+          echo "Deploy realizado com sucesso e API respondendo normalmente!"
